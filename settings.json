@@ -68,7 +68,7 @@
       {
         "cartOnly": 119.99,
         "completeDelta": 14.0,
-        "inCaseDelta": -5.0
+        "inCaseDelta": -4.0
       },
       {
         "cartOnly": 129.99,
@@ -88,7 +88,12 @@
       {
         "cartOnly": 199.99,
         "completeDelta": 20.0,
-        "inCaseDelta": -5.0
+        "inCaseDelta": -10.0
+      },
+      {
+        "cartOnly": 249.99,
+        "completeDelta": 20.0,
+        "inCaseDelta": -10.0
       }
     ],
     "gamecube_tg16_saturn": [
@@ -100,17 +105,17 @@
       {
         "cartOnly": 9.99,
         "completeDelta": 6.0,
-        "inCaseDelta": -1.0
+        "inCaseDelta": -2.0
       },
       {
         "cartOnly": 19.99,
         "completeDelta": 8.0,
-        "inCaseDelta": -1.0
+        "inCaseDelta": -2.0
       },
       {
         "cartOnly": 29.99,
         "completeDelta": 10.0,
-        "inCaseDelta": -2.0
+        "inCaseDelta": -3.0
       },
       {
         "cartOnly": 39.99,
@@ -120,7 +125,7 @@
       {
         "cartOnly": 49.99,
         "completeDelta": 14.0,
-        "inCaseDelta": -3.0
+        "inCaseDelta": -4.0
       },
       {
         "cartOnly": 59.99,
@@ -130,7 +135,7 @@
       {
         "cartOnly": 69.99,
         "completeDelta": 19.0,
-        "inCaseDelta": -4.0
+        "inCaseDelta": -5.0
       },
       {
         "cartOnly": 79.99,
@@ -189,63 +194,11 @@
       },
       {
         "casePrice": 19.99,
-        "delta": -2.0
+        "delta": -5.0
       },
       {
         "casePrice": 29.99,
-        "delta": -3.0
-      },
-      {
-        "casePrice": 39.99,
-        "delta": -3.0
-      },
-      {
-        "casePrice": 49.99,
-        "delta": -4.0
-      },
-      {
-        "casePrice": 59.99,
-        "delta": -4.0
-      },
-      {
-        "casePrice": 69.99,
-        "delta": -5.0
-      },
-      {
-        "casePrice": 79.99,
-        "delta": -5.0
-      },
-      {
-        "casePrice": 89.99,
-        "delta": -6.0
-      },
-      {
-        "casePrice": 99.99,
-        "delta": -7.0
-      },
-      {
-        "casePrice": 109.99,
-        "delta": -8.0
-      },
-      {
-        "casePrice": 119.99,
-        "delta": -9.0
-      },
-      {
-        "casePrice": 129.99,
         "delta": -10.0
-      },
-      {
-        "casePrice": 139.99,
-        "delta": -12.0
-      },
-      {
-        "casePrice": 149.99,
-        "delta": -15.0
-      },
-      {
-        "casePrice": 199.99,
-        "delta": -20.0
       }
     ],
     "vhs": [
@@ -268,16 +221,6 @@
         "casePrice": 29.99,
         "delta": -5.0,
         "pct": 0.7
-      },
-      {
-        "casePrice": 39.99,
-        "delta": null,
-        "pct": 0.7
-      },
-      {
-        "casePrice": 49.99,
-        "delta": null,
-        "pct": 0.65
       }
     ]
   }
