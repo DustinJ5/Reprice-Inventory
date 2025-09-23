@@ -1,7 +1,8 @@
 {
   "prefs": {
     "round99": true,
-    "useFloor": true
+    "useFloor": true,
+    "cartridgeAcceptPct": 0.7
   },
   "tiers": {
     "wii_ps_xbox_ds_dreamcast": [
@@ -223,5 +224,23 @@
         "pct": 0.7
       }
     ]
-  }
+  },
+  "vhsStatic": [
+    {
+      "casePrice": 9.99,
+      "movieOnly": 6.99
+    },
+    {
+      "casePrice": 14.99,
+      "movieOnly": 9.99
+    },
+    {
+      "casePrice": 19.99,
+      "movieOnly": 13.99
+    },
+    {
+      "casePrice": 29.99,
+      "movieOnly": 19.99
+    }
+  ]
 }
