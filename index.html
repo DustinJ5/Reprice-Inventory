@@ -463,16 +463,45 @@ function recalc(){
       const t = pickTierFloor(tiers,'cartOnly',cart);
       complete = cart + (t?.completeDelta||0);
       incase = complete + (t?.inCaseDelta||0);
-    }else if(lastEditedKey==='complete' && vals.complete!=null){
-      let best=null, baseGuess=null;
-      for(const t of tiers){
-        const b = vals.complete - t.completeDelta;
-        const picked = pickTierByBaseConsistency(tiers, b);
-        if(picked && picked.cartOnly===t.cartOnly){ best=t; baseGuess=b; break; }
+    }
+else if(lastEditedKey==='complete' && vals.complete!=null){
+  let best=null, baseGuess=null;
+
+  // 1) Strict pass (exact interval match from reverse-solving base)
+  for(const t of tiers){
+    const b = vals.complete - t.completeDelta;
+    const picked = pickTierByBaseConsistency(tiers, b);
+    if(picked && picked.cartOnly===t.cartOnly){ best=t; baseGuess=b; break; }
+  }
+
+  // 2) Relaxed pass (clamp reverse-solved base into [prev.cartOnly, t.cartOnly] and pick the smallest correction)
+  if(!best){
+    let bestScore = Infinity, bestIdx = -1, bestClamped = null;
+    for(let i=0;i<tiers.length;i++){
+      const t = tiers[i];
+      const prev = tiers[i-1];
+      const lower = prev ? prev.cartOnly : -Infinity;
+      const upper = t.cartOnly;
+      const b = vals.complete - t.completeDelta;
+      let clamped = b;
+      if(b < lower) clamped = lower;
+      if(b > upper) clamped = upper;
+      const score = Math.abs(b - clamped);
+      if(score < bestScore){
+        bestScore = score; bestIdx = i; bestClamped = clamped;
       }
-      if(!best){ baseGuess=vals.complete; best=pickTierFloor(tiers,'cartOnly',baseGuess); }
-      cart=baseGuess; complete=vals.complete; incase=complete+(best?.inCaseDelta||0);
-    }else if(lastEditedKey==='incase' && vals.incase!=null){
+    }
+    if(bestIdx>=0){ best = tiers[bestIdx]; baseGuess = bestClamped; }
+  }
+
+  // 3) Fallback to floor (should rarely trigger)
+  if(!best){ baseGuess = vals.complete; best = pickTierFloor(tiers,'cartOnly',baseGuess); }
+
+  cart = baseGuess;
+  complete = vals.complete;
+  incase = complete + (best?.inCaseDelta||0);
+}
+else if(lastEditedKey==='incase' && vals.incase!=null){
       let best=null, completeGuess=null, baseGuess=null;
       for(const t of tiers){
         const c = vals.incase - t.inCaseDelta;
