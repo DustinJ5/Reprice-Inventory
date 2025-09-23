@@ -1,0 +1,284 @@
+{
+  "prefs": {
+    "round99": true,
+    "useFloor": true
+  },
+  "tiers": {
+    "wii_ps_xbox_ds_dreamcast": [
+      {
+        "cartOnly": 9.98,
+        "completeDelta": 2.0,
+        "inCaseDelta": -1.0
+      },
+      {
+        "cartOnly": 9.99,
+        "completeDelta": 3.0,
+        "inCaseDelta": -1.0
+      },
+      {
+        "cartOnly": 19.99,
+        "completeDelta": 4.0,
+        "inCaseDelta": -1.0
+      },
+      {
+        "cartOnly": 29.99,
+        "completeDelta": 5.0,
+        "inCaseDelta": -1.0
+      },
+      {
+        "cartOnly": 39.99,
+        "completeDelta": 6.0,
+        "inCaseDelta": -2.0
+      },
+      {
+        "cartOnly": 49.99,
+        "completeDelta": 7.0,
+        "inCaseDelta": -2.0
+      },
+      {
+        "cartOnly": 59.99,
+        "completeDelta": 8.0,
+        "inCaseDelta": -2.0
+      },
+      {
+        "cartOnly": 69.99,
+        "completeDelta": 9.0,
+        "inCaseDelta": -3.0
+      },
+      {
+        "cartOnly": 79.99,
+        "completeDelta": 10.0,
+        "inCaseDelta": -3.0
+      },
+      {
+        "cartOnly": 89.99,
+        "completeDelta": 11.0,
+        "inCaseDelta": -3.0
+      },
+      {
+        "cartOnly": 99.99,
+        "completeDelta": 12.0,
+        "inCaseDelta": -4.0
+      },
+      {
+        "cartOnly": 109.99,
+        "completeDelta": 13.0,
+        "inCaseDelta": -4.0
+      },
+      {
+        "cartOnly": 119.99,
+        "completeDelta": 14.0,
+        "inCaseDelta": -5.0
+      },
+      {
+        "cartOnly": 129.99,
+        "completeDelta": 15.0,
+        "inCaseDelta": -5.0
+      },
+      {
+        "cartOnly": 139.99,
+        "completeDelta": 16.0,
+        "inCaseDelta": -5.0
+      },
+      {
+        "cartOnly": 149.99,
+        "completeDelta": 17.0,
+        "inCaseDelta": -5.0
+      },
+      {
+        "cartOnly": 199.99,
+        "completeDelta": 20.0,
+        "inCaseDelta": -5.0
+      }
+    ],
+    "gamecube_tg16_saturn": [
+      {
+        "cartOnly": 9.98,
+        "completeDelta": 5.0,
+        "inCaseDelta": -1.0
+      },
+      {
+        "cartOnly": 9.99,
+        "completeDelta": 6.0,
+        "inCaseDelta": -1.0
+      },
+      {
+        "cartOnly": 19.99,
+        "completeDelta": 8.0,
+        "inCaseDelta": -1.0
+      },
+      {
+        "cartOnly": 29.99,
+        "completeDelta": 10.0,
+        "inCaseDelta": -2.0
+      },
+      {
+        "cartOnly": 39.99,
+        "completeDelta": 12.0,
+        "inCaseDelta": -3.0
+      },
+      {
+        "cartOnly": 49.99,
+        "completeDelta": 14.0,
+        "inCaseDelta": -3.0
+      },
+      {
+        "cartOnly": 59.99,
+        "completeDelta": 16.0,
+        "inCaseDelta": -4.0
+      },
+      {
+        "cartOnly": 69.99,
+        "completeDelta": 19.0,
+        "inCaseDelta": -4.0
+      },
+      {
+        "cartOnly": 79.99,
+        "completeDelta": 21.0,
+        "inCaseDelta": -5.0
+      },
+      {
+        "cartOnly": 89.99,
+        "completeDelta": 24.0,
+        "inCaseDelta": -6.0
+      },
+      {
+        "cartOnly": 99.99,
+        "completeDelta": 26.0,
+        "inCaseDelta": -7.0
+      },
+      {
+        "cartOnly": 109.99,
+        "completeDelta": 28.0,
+        "inCaseDelta": -8.0
+      },
+      {
+        "cartOnly": 119.99,
+        "completeDelta": 30.0,
+        "inCaseDelta": -9.0
+      },
+      {
+        "cartOnly": 129.99,
+        "completeDelta": 32.0,
+        "inCaseDelta": -10.0
+      },
+      {
+        "cartOnly": 149.99,
+        "completeDelta": 35.0,
+        "inCaseDelta": -12.0
+      },
+      {
+        "cartOnly": 199.99,
+        "completeDelta": 40.0,
+        "inCaseDelta": -15.0
+      },
+      {
+        "cartOnly": 249.99,
+        "completeDelta": 50.0,
+        "inCaseDelta": -20.0
+      }
+    ],
+    "dvd_blu_ray": [
+      {
+        "casePrice": 9.98,
+        "delta": -1.0
+      },
+      {
+        "casePrice": 9.99,
+        "delta": -2.0
+      },
+      {
+        "casePrice": 19.99,
+        "delta": -2.0
+      },
+      {
+        "casePrice": 29.99,
+        "delta": -3.0
+      },
+      {
+        "casePrice": 39.99,
+        "delta": -3.0
+      },
+      {
+        "casePrice": 49.99,
+        "delta": -4.0
+      },
+      {
+        "casePrice": 59.99,
+        "delta": -4.0
+      },
+      {
+        "casePrice": 69.99,
+        "delta": -5.0
+      },
+      {
+        "casePrice": 79.99,
+        "delta": -5.0
+      },
+      {
+        "casePrice": 89.99,
+        "delta": -6.0
+      },
+      {
+        "casePrice": 99.99,
+        "delta": -7.0
+      },
+      {
+        "casePrice": 109.99,
+        "delta": -8.0
+      },
+      {
+        "casePrice": 119.99,
+        "delta": -9.0
+      },
+      {
+        "casePrice": 129.99,
+        "delta": -10.0
+      },
+      {
+        "casePrice": 139.99,
+        "delta": -12.0
+      },
+      {
+        "casePrice": 149.99,
+        "delta": -15.0
+      },
+      {
+        "casePrice": 199.99,
+        "delta": -20.0
+      }
+    ],
+    "vhs": [
+      {
+        "casePrice": 9.98,
+        "delta": -2.0,
+        "pct": 0.7
+      },
+      {
+        "casePrice": 9.99,
+        "delta": -3.0,
+        "pct": 0.7
+      },
+      {
+        "casePrice": 19.99,
+        "delta": -4.0,
+        "pct": 0.7
+      },
+      {
+        "casePrice": 29.99,
+        "delta": -5.0,
+        "pct": 0.7
+      },
+      {
+        "casePrice": 39.99,
+        "delta": null,
+        "pct": 0.7
+      },
+      {
+        "casePrice": 49.99,
+        "delta": null,
+        "pct": 0.65
+      }
+    ]
+  }
+}

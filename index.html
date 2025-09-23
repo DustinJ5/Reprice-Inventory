@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Price Calculator — DK Reprice (GitHub Shared Settings)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{ font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    .output-box{ background:#f9fafb; border:1px solid #e5e7eb; padding:0.75rem; border-radius:0.5rem; display:flex; align-items:center; gap:0.5rem; }
+    .output-field{ -webkit-appearance:none; -moz-appearance:textfield; border:none; outline:none; background:transparent; font-size:1.25rem; font-weight:700; color:#111827; width:100%; }
+    .copy-button:hover{ background:#e5e7eb; }
+    .spin-hidden::-webkit-outer-spin-button, .spin-hidden::-webkit-inner-spin-button{ -webkit-appearance: none; margin: 0; }
+    .modal{ position: fixed; inset: 0; background: rgba(0,0,0,0.45); display:none; align-items:center; justify-content:center; padding:16px; z-index:50;}
+    .modal.show{ display:flex; }
+    .disabled-cell input{ background:#f3f4f6; pointer-events:none; opacity:0.75; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-3xl font-bold text-gray-800">Price Calculator</h1>
+      <div class="flex items-center gap-2">
+        <span id="shared-indicator" class="hidden text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-700 border border-amber-200"></span>
+        <button id="settings-btn" class="px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">Settings</button>
+      </div>
+    </div>
+
+    <!-- Product Type -->
+    <div class="space-y-2">
+      <label class="text-gray-700 font-medium">Product Type</label>
+      <select id="product-type" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="wii_ps_xbox_ds_dreamcast">Wii, PS, Xbox, DS, Dreamcast</option>
+        <option value="gamecube_tg16_saturn">GameCube, TG16, Saturn</option>
+        <option value="dvd_blu_ray">DVD & Blu-Ray Movies</option>
+        <option value="vhs">VHS Movies</option>
+      </select>
+    </div>
+
+    <!-- Inputs grid (editable ANY field) -->
+    <div id="inputs-grid" class="grid grid-cols-1 gap-4"></div>
+
+    <!-- Options -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <label class="inline-flex items-center gap-2">
+          <input id="round-99" type="checkbox" class="h-4 w-4" checked>
+          <span class="text-sm text-gray-700">Round to *.99</span>
+        </label>
+        <label class="inline-flex items-center gap-2">
+          <input id="use-floor" type="checkbox" class="h-4 w-4" checked>
+          <span class="text-sm text-gray-700">Use tier floors (≤ closest tier)</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="reload-shared" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200 text-gray-700">Reload Shared</button>
+        <button id="export-json" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200 text-gray-700">Export</button>
+        <button id="import-json" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200 text-gray-700">Import</button>
+        <input type="file" id="import-file" accept="application/json" class="hidden" />
+        <button id="clear-btn" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200 text-gray-700">Clear</button>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <p id="error-message" class="text-red-600 text-sm font-semibold hidden"></p>
+
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal">
+    <div class="bg-white w-full max-w-5xl rounded-xl shadow-2xl p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-bold">Settings (Spreadsheet)</h2>
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-2 text-sm">
+            <input id="follow-shared" type="checkbox" class="h-4 w-4">
+            <span>Follow shared settings (read-only)</span>
+          </label>
+          <button id="settings-close" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200">Close</button>
+          <button id="settings-save" class="px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">Save</button>
+        </div>
+      </div>
+
+      <div class="border rounded-lg overflow-hidden">
+        <div class="bg-gray-50 border-b px-3 py-2 font-semibold">Wii, PS, Xbox, DS, Dreamcast</div>
+        <div class="overflow-auto">
+          <table id="tbl-g1" class="min-w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left">Cart/Disc Only (≤)</th>
+                <th class="px-3 py-2 text-left">Complete Δ</th>
+                <th class="px-3 py-2 text-left">Cart/Disc in Case Δ</th>
+                <th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="border rounded-lg overflow-hidden mt-4">
+        <div class="bg-gray-50 border-b px-3 py-2 font-semibold">GameCube, TG16, Saturn</div>
+        <div class="overflow-auto">
+          <table id="tbl-g2" class="min-w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left">Cart/Disc Only (≤)</th>
+                <th class="px-3 py-2 text-left">Complete Δ</th>
+                <th class="px-3 py-2 text-left">Cart/Disc in Case Δ</th>
+                <th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="border rounded-lg overflow-hidden mt-4">
+        <div class="bg-gray-50 border-b px-3 py-2 font-semibold">DVD & Blu-Ray Movies</div>
+        <div class="overflow-auto">
+          <table id="tbl-movies" class="min-w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left">Movie & Case (≤)</th>
+                <th class="px-3 py-2 text-left">Movie Only Δ (add)</th>
+                <th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="border rounded-lg overflow-hidden mt-4">
+        <div class="bg-gray-50 border-b px-3 py-2 font-semibold">VHS Movies</div>
+        <div class="overflow-auto">
+          <table id="tbl-vhs" class="min-w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left">Movie & Case (≤)</th>
+                <th class="px-3 py-2 text-left">Movie Only Δ (add)</th>
+                <th class="px-3 py-2 text-left">Alt Movie Only %</th>
+                <th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 mt-4">
+        <button id="add-g1" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200">Add Row to G1</button>
+        <button id="add-g2" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200">Add Row to G2</button>
+        <button id="add-movies" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200">Add Row to Movies</button>
+        <button id="add-vhs" class="px-3 py-2 rounded-lg bg-gray-100 border hover:bg-gray-200">Add Row to VHS</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = "dk_reprice_settings_v1";
+const SHARED_CACHE_BUSTER = () => `?v=${Date.now()}`;
+
+// ---------- Defaults (same as before) ----------
+const DEFAULTS = {
+  'wii_ps_xbox_ds_dreamcast': [
+    { cartOnly: 9.98,  completeDelta: 2.00,  inCaseDelta: -1.00 },
+    { cartOnly: 9.99,  completeDelta: 3.00,  inCaseDelta: -1.00 },
+    { cartOnly: 19.99, completeDelta: 4.00,  inCaseDelta: -1.00 },
+    { cartOnly: 29.99, completeDelta: 5.00,  inCaseDelta: -1.00 },
+    { cartOnly: 39.99, completeDelta: 6.00,  inCaseDelta: -2.00 },
+    { cartOnly: 49.99, completeDelta: 7.00,  inCaseDelta: -2.00 },
+    { cartOnly: 59.99, completeDelta: 8.00,  inCaseDelta: -2.00 },
+    { cartOnly: 69.99, completeDelta: 9.00,  inCaseDelta: -3.00 },
+    { cartOnly: 79.99, completeDelta: 10.00, inCaseDelta: -3.00 },
+    { cartOnly: 89.99, completeDelta: 11.00, inCaseDelta: -3.00 },
+    { cartOnly: 99.99, completeDelta: 12.00, inCaseDelta: -4.00 },
+    { cartOnly: 109.99,completeDelta: 13.00, inCaseDelta: -4.00 },
+    { cartOnly: 119.99,completeDelta: 14.00, inCaseDelta: -5.00 },
+    { cartOnly: 129.99,completeDelta: 15.00, inCaseDelta: -5.00 },
+    { cartOnly: 139.99,completeDelta: 16.00, inCaseDelta: -5.00 },
+    { cartOnly: 149.99,completeDelta: 17.00, inCaseDelta: -5.00 },
+    { cartOnly: 199.99,completeDelta: 20.00, inCaseDelta: -5.00 },
+  ],
+  'gamecube_tg16_saturn': [
+    { cartOnly: 9.98,  completeDelta: 5.00,  inCaseDelta: -1.00 },
+    { cartOnly: 9.99,  completeDelta: 6.00,  inCaseDelta: -1.00 },
+    { cartOnly: 19.99, completeDelta: 8.00,  inCaseDelta: -1.00 },
+    { cartOnly: 29.99, completeDelta: 10.00, inCaseDelta: -2.00 },
+    { cartOnly: 39.99, completeDelta: 12.00, inCaseDelta: -3.00 },
+    { cartOnly: 49.99, completeDelta: 14.00, inCaseDelta: -3.00 },
+    { cartOnly: 59.99, completeDelta: 16.00, inCaseDelta: -4.00 },
+    { cartOnly: 69.99, completeDelta: 19.00, inCaseDelta: -4.00 },
+    { cartOnly: 79.99, completeDelta: 21.00, inCaseDelta: -5.00 },
+    { cartOnly: 89.99, completeDelta: 24.00, inCaseDelta: -6.00 },
+    { cartOnly: 99.99, completeDelta: 26.00, inCaseDelta: -7.00 },
+    { cartOnly: 109.99,completeDelta: 28.00, inCaseDelta: -8.00 },
+    { cartOnly: 119.99,completeDelta: 30.00, inCaseDelta: -9.00 },
+    { cartOnly: 129.99,completeDelta: 32.00, inCaseDelta: -10.00 },
+    { cartOnly: 149.99,completeDelta: 35.00, inCaseDelta: -12.00 },
+    { cartOnly: 199.99,completeDelta: 40.00, inCaseDelta: -15.00 },
+    { cartOnly: 249.99,completeDelta: 50.00, inCaseDelta: -20.00 },
+  ],
+  'dvd_blu_ray': [
+    { casePrice: 9.98,  delta: -1.00 },
+    { casePrice: 9.99,  delta: -2.00 },
+    { casePrice: 19.99, delta: -2.00 },
+    { casePrice: 29.99, delta: -3.00 },
+    { casePrice: 39.99, delta: -3.00 },
+    { casePrice: 49.99, delta: -4.00 },
+    { casePrice: 59.99, delta: -4.00 },
+    { casePrice: 69.99, delta: -5.00 },
+    { casePrice: 79.99, delta: -5.00 },
+    { casePrice: 89.99, delta: -6.00 },
+    { casePrice: 99.99, delta: -7.00 },
+    { casePrice: 109.99,delta: -8.00 },
+    { casePrice: 119.99,delta: -9.00 },
+    { casePrice: 129.99,delta: -10.00 },
+    { casePrice: 139.99,delta: -12.00 },
+    { casePrice: 149.99,delta: -15.00 },
+    { casePrice: 199.99,delta: -20.00 },
+  ],
+  'vhs': [
+    { casePrice: 9.98,  delta: -2.00, pct: 0.70 },
+    { casePrice: 9.99,  delta: -3.00, pct: 0.70 },
+    { casePrice: 19.99, delta: -4.00, pct: 0.70 },
+    { casePrice: 29.99, delta: -5.00, pct: 0.70 },
+    { casePrice: 39.99, delta: null,  pct: 0.70 },
+    { casePrice: 49.99, delta: null,  pct: 0.65 },
+  ]
+};
+
+function loadSettingsLocal(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  const obj = { tiers: JSON.parse(JSON.stringify(DEFAULTS)), prefs: { round99: true, useFloor: true, followShared:false } };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+  return obj;
+}
+function saveSettingsLocal(obj){ localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); }
+
+let STATE = loadSettingsLocal();
+let SHARED = null;
+
+async function fetchShared(){
+  try{
+    const res = await fetch('settings.json'+SHARED_CACHE_BUSTER(), {cache:'no-store'});
+    if(!res.ok) return null;
+    const data = await res.json();
+    // minimal validation
+    if(data?.tiers && data?.prefs){
+      return data;
+    }
+  }catch(e){}
+  return null;
+}
+
+function setSharedIndicator(){
+  const el = document.getElementById('shared-indicator');
+  const follow = !!STATE.prefs.followShared;
+  if(SHARED && follow){
+    el.textContent = 'Using shared settings';
+    el.classList.remove('hidden');
+  }else if(SHARED && !follow){
+    el.textContent = 'Shared available (not active)';
+    el.classList.remove('hidden');
+  }else{
+    el.classList.add('hidden');
+  }
+}
+
+function getEffectiveState(){
+  if(SHARED && STATE.prefs.followShared) return SHARED;
+  return STATE;
+}
+
+// ---------- Calculator logic ----------
+const productTypeEl = document.getElementById('product-type');
+const inputsGrid = document.getElementById('inputs-grid');
+const errorMessageEl = document.getElementById('error-message');
+const roundEl = document.getElementById('round-99');
+const floorEl = document.getElementById('use-floor');
+const clearBtn = document.getElementById('clear-btn');
+const settingsBtn = document.getElementById('settings-btn');
+const reloadSharedBtn = document.getElementById('reload-shared');
+const exportBtn = document.getElementById('export-json');
+const importBtn = document.getElementById('import-json');
+const importFile = document.getElementById('import-file');
+
+function fmt(n){ return isFinite(n) ? Number(n).toFixed(2) : ''; }
+function parseNum(v){ const n = Number(v); return isFinite(n) ? n : null; }
+function roundTo99(n){
+  const up = Math.floor(n) + 0.99;
+  const down = Math.floor(n-1) + 0.99;
+  return Math.abs(n-up) <= Math.abs(n-down) ? up : down;
+}
+
+function pickTierFloor(tiers, key, price){
+  if(!tiers?.length || price==null) return null;
+  let pick = tiers[0];
+  for(const t of tiers){
+    if(price >= t[key]) pick = t; else break;
+  }
+  return pick;
+}
+function pickTierByBaseConsistency(tiers, base){
+  if(base==null) return null;
+  for(let i=0;i<tiers.length;i++){
+    const t = tiers[i]; const next = tiers[i+1];
+    const lowerOk = base >= t.cartOnly;
+    const upperOk = next ? base < next.cartOnly : true;
+    if(lowerOk && upperOk) return t;
+  }
+  return tiers[0];
+}
+function pickTierByCaseConsistency(tiers, casePrice){
+  if(casePrice==null) return null;
+  for(let i=0;i<tiers.length;i++){
+    const t = tiers[i]; const next = tiers[i+1];
+    const lowerOk = casePrice >= t.casePrice;
+    const upperOk = next ? casePrice < next.casePrice : true;
+    if(lowerOk && upperOk) return t;
+  }
+  return tiers[0];
+}
+
+let lastEditedKey = null;
+let editing = false;
+
+function currentKind(){
+  const k = productTypeEl.value;
+  if(k==='dvd_blu_ray') return 'movie';
+  if(k==='vhs') return 'vhs';
+  return 'standard';
+}
+
+function buildInputs(){
+  const eff = getEffectiveState();
+  roundEl.checked = eff.prefs.round99;
+  floorEl.checked = eff.prefs.useFloor;
+
+  inputsGrid.innerHTML = '';
+  const kind = currentKind();
+  let fields=[];
+  if(kind==='standard'){
+    fields = [
+      {key:'cartOnly',  label:'Cart/Disc Only ($)'},
+      {key:'complete',  label:'Complete ($)'},
+      {key:'incase',    label:'Cart/Disc in Case ($)'},
+    ];
+  }else if(kind==='movie'){
+    fields = [
+      {key:'case',  label:'Movie & Case ($)'},
+      {key:'movieOnly', label:'Movie Only ($)'},
+    ];
+  }else{
+    fields = [
+      {key:'case',  label:'Movie & Case ($)'},
+      {key:'movieOnly', label:'Movie Only ($)'},
+      {key:'altMovieOnly', label:'Alt Movie Only ($)'},
+    ];
+  }
+
+  for(const f of fields){
+    const row = document.createElement('div');
+    row.className = 'space-y-2';
+    row.innerHTML = `
+      <label class="text-gray-700 font-medium">${f.label}</label>
+      <div class="output-box">
+        <input class="spin-hidden field-input output-field" type="number" step="0.01" data-key="${f.key}" placeholder="Enter ${f.label}">
+        <button class="copy-button p-2 text-gray-500 rounded-md" title="Copy">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+            <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 013 3v11a3 3 0 01-3 3H6a3 3 0 01-3-3V5a3 3 0 013-3z" />
+          </svg>
+        </button>
+      </div>
+    `;
+    inputsGrid.appendChild(row);
+  }
+
+  inputsGrid.querySelectorAll('.copy-button').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      const inp = e.currentTarget.parentElement.querySelector('input');
+      const text = inp.value ? `$${parseFloat(inp.value).toFixed(2)}` : '';
+      if(!text) return;
+      navigator.clipboard.writeText(text);
+      const original = btn.innerHTML;
+      btn.innerHTML = '<span class="text-xs text-green-600">Copied!</span>';
+      setTimeout(()=> btn.innerHTML = original, 1200);
+    });
+  });
+
+  inputsGrid.querySelectorAll('.field-input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      lastEditedKey = inp.dataset.key;
+      recalc();
+    });
+  });
+
+  inputsGrid.querySelector('.field-input')?.focus();
+}
+
+function writeField(key, value){
+  const inp = inputsGrid.querySelector(`.field-input[data-key="${key}"]`);
+  if(!inp) return;
+  if(lastEditedKey === key) return;
+  inp.value = value==null || !isFinite(value) ? '' : (Number(value).toFixed(2));
+}
+
+function showError(msg){ errorMessageEl.textContent = msg || ''; errorMessageEl.classList.toggle('hidden', !msg); }
+
+function recalc(){
+  if(editing) return;
+  editing = true;
+  showError('');
+
+  const eff = getEffectiveState();
+  const kind = currentKind();
+  const code = productTypeEl.value;
+  const tiers = eff.tiers[code] || [];
+  const roundTo = eff.prefs.round99;
+  eff.prefs.useFloor = floorEl.checked; // reserved
+
+  const vals = {};
+  inputsGrid.querySelectorAll('.field-input').forEach(inp=>{
+    vals[inp.dataset.key] = parseNum(inp.value);
+  });
+  const r = (n)=> n==null ? null : (roundTo ? roundTo99(n) : n);
+
+  if(kind==='standard'){
+    let cart=null, complete=null, incase=null;
+
+    if(lastEditedKey==='cartOnly' && vals.cartOnly!=null){
+      cart = vals.cartOnly;
+      const t = pickTierFloor(tiers, 'cartOnly', cart);
+      complete = cart + (t?.completeDelta||0);
+      incase   = complete + (t?.inCaseDelta||0);
+    }else if(lastEditedKey==='complete' && vals.complete!=null){
+      let best=null, baseGuess=null;
+      // strict pass
+      for(let i=0;i<tiers.length;i++){
+        const t = tiers[i];
+        const b = vals.complete - t.completeDelta;
+        const picked = pickTierByBaseConsistency(tiers, b);
+        if(picked && picked.cartOnly===t.cartOnly){ best=t; baseGuess=b; break; }
+      }
+      // relaxed pass (closest interval)
+      if(!best){
+        let bestScore = Infinity, bestIdx = -1, bestClamped = null;
+        for(let i=0;i<tiers.length;i++){
+          const t = tiers[i];
+          const prev = tiers[i-1];
+          const lower = prev ? prev.cartOnly : -Infinity;
+          const upper = t.cartOnly;
+          const b = vals.complete - t.completeDelta;
+          let clamped = b;
+          if(b < lower) clamped = lower;
+          if(b > upper) clamped = upper;
+          const score = Math.abs(b - clamped);
+          if(score < bestScore){
+            bestScore = score; bestIdx = i; bestClamped = clamped;
+          }
+        }
+        if(bestIdx>=0){ best = tiers[bestIdx]; baseGuess = bestClamped; }
+      }
+      if(!best){ baseGuess = vals.complete; best = pickTierFloor(tiers,'cartOnly', baseGuess); }
+      cart = baseGuess;
+      complete = vals.complete;
+      incase = complete + (best?.inCaseDelta||0);
+    }else if(lastEditedKey==='incase' && vals.incase!=null){
+      let best=null, completeGuess=null, baseGuess=null;
+      for(const t of tiers){
+        const c = vals.incase - t.inCaseDelta;
+        const b = c - t.completeDelta;
+        const picked = pickTierByBaseConsistency(tiers, b);
+        if(picked && picked.cartOnly===t.cartOnly){ best=t; completeGuess=c; baseGuess=b; break; }
+      }
+      if(!best){
+        completeGuess = vals.incase;
+        baseGuess = completeGuess;
+        best = pickTierFloor(tiers,'cartOnly', baseGuess);
+      }
+      complete = completeGuess;
+      cart = baseGuess;
+      incase = vals.incase;
+    }else{
+      if(vals.cartOnly!=null){ lastEditedKey='cartOnly'; editing=false; return recalc(); }
+      if(vals.complete!=null){ lastEditedKey='complete'; editing=false; return recalc(); }
+      if(vals.incase!=null){ lastEditedKey='incase'; editing=false; return recalc(); }
+    }
+
+    writeField('cartOnly', r(cart));
+    writeField('complete', r(complete));
+    writeField('incase',   r(incase));
+  }
+  else if(kind==='movie'){
+    let caseP=null, movieOnly=null;
+
+    if(lastEditedKey==='case' && vals.case!=null){
+      caseP = vals.case;
+      const t = pickTierFloor(tiers, 'casePrice', caseP);
+      movieOnly = caseP + ((t && isFinite(t.delta)) ? t.delta : 0);
+    }else if(lastEditedKey==='movieOnly' && vals.movieOnly!=null){
+      let best=null, caseGuess=null;
+      for(const t of tiers){
+        const c = vals.movieOnly - t.delta;
+        const picked = pickTierByCaseConsistency(tiers, c);
+        if(picked && picked.casePrice===t.casePrice){ best=t; caseGuess=c; break; }
+      }
+      if(!best){ caseGuess = vals.movieOnly; best = pickTierByCaseConsistency(tiers, caseGuess); }
+      caseP = caseGuess;
+      movieOnly = vals.movieOnly;
+    }else{
+      if(vals.case!=null){ lastEditedKey='case'; editing=false; return recalc(); }
+      if(vals.movieOnly!=null){ lastEditedKey='movieOnly'; editing=false; return recalc(); }
+    }
+
+    writeField('case',      r(caseP));
+    writeField('movieOnly', r(movieOnly));
+  }
+  else if(kind==='vhs'){
+    let caseP=null, movieOnly=null, alt=null;
+
+    if(lastEditedKey==='case' && vals.case!=null){
+      caseP = vals.case;
+      const t = pickTierFloor(tiers, 'casePrice', caseP);
+      if(t && t.delta!=null) movieOnly = caseP + t.delta;
+      else if(t && t.pct!=null) movieOnly = caseP * t.pct;
+      if(t && t.pct!=null) alt = caseP * t.pct;
+    }else if(lastEditedKey==='movieOnly' && vals.movieOnly!=null){
+      let best=null, caseGuess=null;
+      for(const t of tiers){
+        if(t.delta!=null){
+          const c = vals.movieOnly - t.delta;
+          const picked = pickTierByCaseConsistency(tiers, c);
+          if(picked && picked.casePrice===t.casePrice){ best=t; caseGuess=c; break; }
+        }else if(t.pct!=null){
+          const c = vals.movieOnly / t.pct;
+          const picked = pickTierByCaseConsistency(tiers, c);
+          if(picked && picked.casePrice===t.casePrice){ best=t; caseGuess=c; break; }
+        }
+      }
+      if(!best){ caseGuess = vals.movieOnly; best = pickTierByCaseConsistency(tiers, caseGuess); }
+      caseP = caseGuess; movieOnly = vals.movieOnly;
+      alt = (best?.pct!=null) ? caseP*best.pct : null;
+    }else if(lastEditedKey==='altMovieOnly' && vals.altMovieOnly!=null){
+      let best=null, caseGuess=null;
+      for(const t of tiers){
+        if(t.pct!=null){
+          const c = vals.altMovieOnly / t.pct;
+          const picked = pickTierByCaseConsistency(tiers, c);
+          if(picked && picked.casePrice===t.casePrice){ best=t; caseGuess=c; break; }
+        }
+      }
+      if(!best){ caseGuess = vals.altMovieOnly; best = pickTierByCaseConsistency(tiers, caseGuess); }
+      caseP = caseGuess;
+      if(best && best.delta!=null) movieOnly = caseP + best.delta;
+      else if(best && best.pct!=null) movieOnly = caseP * best.pct;
+      alt = vals.altMovieOnly;
+    }else{
+      if(vals.case!=null){ lastEditedKey='case'; editing=false; return recalc(); }
+      if(vals.movieOnly!=null){ lastEditedKey='movieOnly'; editing=false; return recalc(); }
+      if(vals.altMovieOnly!=null){ lastEditedKey='altMovieOnly'; editing=false; return recalc(); }
+    }
+
+    writeField('case',          r(caseP));
+    writeField('movieOnly',     r(movieOnly));
+    writeField('altMovieOnly',  r(alt));
+  }
+
+  editing = false;
+}
+
+// Build / init
+productTypeEl.addEventListener('change', ()=>{ lastEditedKey=null; buildInputs(); });
+roundEl.addEventListener('change', ()=>{ const eff=getEffectiveState(); eff.prefs.round99 = roundEl.checked; saveSettingsLocal(STATE); recalc(); });
+floorEl.addEventListener('change', ()=> recalc());
+clearBtn.addEventListener('click', ()=>{
+  inputsGrid.querySelectorAll('.field-input').forEach(i=> i.value='');
+  lastEditedKey=null;
+  showError('');
+});
+
+buildInputs();
+recalc();
+
+// ---------- Settings UI ----------
+const modal = document.getElementById('settings-modal');
+const btnOpen = document.getElementById('settings-btn');
+const btnClose = document.getElementById('settings-close');
+const btnSave = document.getElementById('settings-save');
+const followSharedChk = document.getElementById('follow-shared');
+const sharedIndicator = document.getElementById('shared-indicator');
+
+const tblG1 = document.getElementById('tbl-g1').querySelector('tbody');
+const tblG2 = document.getElementById('tbl-g2').querySelector('tbody');
+const tblMovies = document.getElementById('tbl-movies').querySelector('tbody');
+const tblVhs = document.getElementById('tbl-vhs').querySelector('tbody');
+
+function rowStandard(r, ro=false){
+  return `<tr class="border-b ${ro?'disabled-cell':''}">
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-28 border rounded p-1" value="${r.cartOnly}"></td>
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-24 border rounded p-1" value="${r.completeDelta}"></td>
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-28 border rounded p-1" value="${r.inCaseDelta}"></td>
+    <td class="px-3 py-2 text-right">${ro?'':'<button class="del-row px-2 py-1 rounded bg-red-50 text-red-600 border hover:bg-red-100">Delete</button>'}</td>
+  </tr>`;
+}
+function rowMovies(r, ro=false){
+  return `<tr class="border-b ${ro?'disabled-cell':''}">
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-28 border rounded p-1" value="${r.casePrice}"></td>
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-24 border rounded p-1" value="${r.delta}"></td>
+    <td class="px-3 py-2 text-right">${ro?'':'<button class="del-row px-2 py-1 rounded bg-red-50 text-red-600 border hover:bg-red-100">Delete</button>'}</td>
+  </tr>`;
+}
+function rowVhs(r, ro=false){
+  return `<tr class="border-b ${ro?'disabled-cell':''}">
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-28 border rounded p-1" value="${r.casePrice}"></td>
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-24 border rounded p-1" value="${r.delta ?? ''}"></td>
+    <td class="px-3 py-2"><input type="number" step="0.01" class="w-24 border rounded p-1" value="${r.pct ?? ''}" placeholder="0.70"></td>
+    <td class="px-3 py-2 text-right">${ro?'':'<button class="del-row px-2 py-1 rounded bg-red-50 text-red-600 border hover:bg-red-100">Delete</button>'}</td>
+  </tr>`;
+}
+
+function renderTables(){
+  const eff = getEffectiveState();
+  const readOnly = !!(SHARED && STATE.prefs.followShared);
+
+  const g1 = (eff.tiers['wii_ps_xbox_ds_dreamcast']||[]).slice().sort((a,b)=>a.cartOnly-b.cartOnly);
+  const g2 = (eff.tiers['gamecube_tg16_saturn']||[]).slice().sort((a,b)=>a.cartOnly-b.cartOnly);
+  const mv = (eff.tiers['dvd_blu_ray']||[]).slice().sort((a,b)=>a.casePrice-b.casePrice);
+  const vh = (eff.tiers['vhs']||[]).slice().sort((a,b)=>a.casePrice-b.casePrice);
+
+  tblG1.innerHTML = g1.map(r=>rowStandard(r, readOnly)).join('');
+  tblG2.innerHTML = g2.map(r=>rowStandard(r, readOnly)).join('');
+  tblMovies.innerHTML = mv.map(r=>rowMovies(r, readOnly)).join('');
+  tblVhs.innerHTML = vh.map(r=>rowVhs(r, readOnly)).join('');
+
+  if(!readOnly){
+    document.querySelectorAll('#tbl-g1 .del-row').forEach(btn=>btn.onclick = ()=>{ btn.closest('tr').remove(); });
+    document.querySelectorAll('#tbl-g2 .del-row').forEach(btn=>btn.onclick = ()=>{ btn.closest('tr').remove(); });
+    document.querySelectorAll('#tbl-movies .del-row').forEach(btn=>btn.onclick = ()=>{ btn.closest('tr').remove(); });
+    document.querySelectorAll('#tbl-vhs .del-row').forEach(btn=>btn.onclick = ()=>{ btn.closest('tr').remove(); });
+  }
+}
+
+document.getElementById('add-g1').onclick = ()=>{
+  if(STATE.prefs.followShared && SHARED){ alert('Shared mode is read-only. Turn off "Follow shared settings" to edit locally.'); return; }
+  tblG1.insertAdjacentHTML('beforeend', rowStandard({cartOnly:0,completeDelta:0,inCaseDelta:0}));
+  document.querySelector('#tbl-g1 tbody tr:last-child input')?.focus();
+};
+document.getElementById('add-g2').onclick = ()=>{
+  if(STATE.prefs.followShared && SHARED){ alert('Shared mode is read-only. Turn off "Follow shared settings" to edit locally.'); return; }
+  tblG2.insertAdjacentHTML('beforeend', rowStandard({cartOnly:0,completeDelta:0,inCaseDelta:0}));
+  document.querySelector('#tbl-g2 tbody tr:last-child input')?.focus();
+};
+document.getElementById('add-movies').onclick = ()=>{
+  if(STATE.prefs.followShared && SHARED){ alert('Shared mode is read-only. Turn off "Follow shared settings" to edit locally.'); return; }
+  tblMovies.insertAdjacentHTML('beforeend', rowMovies({casePrice:0,delta:0}));
+  document.querySelector('#tbl-movies tbody tr:last-child input')?.focus();
+};
+document.getElementById('add-vhs').onclick = ()=>{
+  if(STATE.prefs.followShared && SHARED){ alert('Shared mode is read-only. Turn off "Follow shared settings" to edit locally.'); return; }
+  tblVhs.insertAdjacentHTML('beforeend', rowVhs({casePrice:0,delta:null,pct:null}));
+  document.querySelector('#tbl-vhs tbody tr:last-child input')?.focus();
+};
+
+btnOpen.addEventListener('click', ()=>{
+  followSharedChk.checked = !!STATE.prefs.followShared && !!SHARED;
+  renderTables(); modal.classList.add('show');
+});
+btnClose.addEventListener('click', ()=> modal.classList.remove('show'));
+
+btnSave.addEventListener('click', ()=>{
+  if(STATE.prefs.followShared && SHARED){
+    alert('Shared mode is read-only here. To change org-wide settings, edit settings.json in the repo and push.');
+    return;
+  }
+  function parseNum(v){ const n = Number(v); return isFinite(n)? n : null; }
+  function collectStandard(tbody){
+    const rows = [];
+    tbody.querySelectorAll('tr').forEach(tr=>{
+      const tds = tr.querySelectorAll('input');
+      const thr = parseNum(tds[0].value);
+      const cd = parseNum(tds[1].value);
+      const ic = parseNum(tds[2].value);
+      if(thr!=null && cd!=null && ic!=null) rows.push({cartOnly:thr, completeDelta:cd, inCaseDelta:ic});
+    });
+    rows.sort((a,b)=>a.cartOnly-b.cartOnly);
+    return rows;
+  }
+  function collectMovies(tbody){
+    const rows = [];
+    tbody.querySelectorAll('tr').forEach(tr=>{
+      const tds = tr.querySelectorAll('input');
+      const thr = parseNum(tds[0].value);
+      const d = parseNum(tds[1].value);
+      if(thr!=null && d!=null) rows.push({casePrice:thr, delta:d});
+    });
+    rows.sort((a,b)=>a.casePrice-b.casePrice);
+    return rows;
+  }
+  function collectVhs(tbody){
+    const rows = [];
+    tbody.querySelectorAll('tr').forEach(tr=>{
+      const tds = tr.querySelectorAll('input');
+      const thr = parseNum(tds[0].value);
+      const d = parseNum(tds[1].value);
+      const p = parseNum(tds[2].value);
+      if(thr!=null && (d!=null || p!=null)) rows.push({casePrice:thr, delta: d??null, pct: p??null});
+    });
+    rows.sort((a,b)=>a.casePrice-b.casePrice);
+    return rows;
+  }
+
+  STATE.tiers['wii_ps_xbox_ds_dreamcast'] = collectStandard(tblG1);
+  STATE.tiers['gamecube_tg16_saturn'] = collectStandard(tblG2);
+  STATE.tiers['dvd_blu_ray'] = collectMovies(tblMovies);
+  STATE.tiers['vhs'] = collectVhs(tblVhs);
+
+  saveSettingsLocal(STATE);
+  modal.classList.remove('show');
+  recalc();
+  alert('Settings saved locally. To share with the team, Export and commit as settings.json in the repo.');
+});
+
+// Export / Import
+exportBtn.addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(getEffectiveState(),null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = "dk-reprice-settings.json"; a.click();
+  URL.revokeObjectURL(url);
+});
+importBtn.addEventListener('click', ()=> importFile.click());
+importFile.addEventListener('change', ()=>{
+  if(!importFile.files?.length) return;
+  const file = importFile.files[0];
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const obj = JSON.parse(reader.result);
+      if(obj?.tiers && obj?.prefs){
+        STATE = obj; STATE.prefs.followShared = false;
+        saveSettingsLocal(STATE);
+        renderTables();
+        setSharedIndicator();
+        alert('Imported to your device. (Shared mode off)');
+      }else{
+        alert('Invalid JSON structure.');
+      }
+    }catch(e){ alert('Failed to import JSON.'); }
+  };
+  reader.readAsText(file);
+});
+
+// Reload shared
+reloadSharedBtn.addEventListener('click', async ()=>{
+  SHARED = await fetchShared();
+  setSharedIndicator();
+  recalc();
+  alert(SHARED ? 'Shared settings loaded.' : 'No shared settings.json found on this site.');
+});
+
+// Follow shared toggle
+followSharedChk.addEventListener('change', ()=>{
+  STATE.prefs.followShared = followSharedChk.checked && !!SHARED;
+  saveSettingsLocal(STATE);
+  setSharedIndicator();
+  renderTables();
+  recalc();
+});
+
+// initial shared fetch on load
+(async ()=>{
+  SHARED = await fetchShared();
+  setSharedIndicator();
+})();
+</script>
+</body>
+</html>
