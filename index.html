@@ -35,6 +35,7 @@
         <option value="gamecube_tg16_saturn">GameCube, TG16, Saturn</option>
         <option value="dvd_blu_ray">DVD & Blu-Ray Movies</option>
         <option value="vhs">VHS Movies</option>
+        <option value="cartridge_games">Cartridge Games</option>
       </select>
     </div>
 
@@ -335,6 +336,7 @@ function currentKind(){
   const k = productTypeEl.value;
   if(k==='dvd_blu_ray') return 'movie';
   if(k==='vhs') return 'vhsStatic';
+  if(k==='cartridge_games') return 'cartridge';
   return 'standard';
 }
 
@@ -390,10 +392,15 @@ function buildInputs(){
     return;
   }
 
-  // Editable inputs (standard + movies)
-  const fields = (kind==='standard'
-    ? [{key:'cartOnly',label:'Cart/Disc Only ($)'},{key:'complete',label:'Complete ($)'},{key:'incase',label:'Cart/Disc in Case ($)'}]
-    : [{key:'case',label:'Movie & Case ($)'},{key:'movieOnly',label:'Movie Only ($)'}]);
+  // Editable inputs (standard + movies + cartridge)
+  let fields;
+  if(kind==='standard'){
+    fields = [{key:'cartOnly',label:'Cart/Disc Only ($)'},{key:'complete',label:'Complete ($)'},{key:'incase',label:'Cart/Disc in Case ($)'}];
+  }else if(kind==='movie'){
+    fields = [{key:'case',label:'Movie & Case ($)'},{key:'movieOnly',label:'Movie Only ($)'}];
+  }else{ // cartridge
+    fields = [{key:'good',label:'Good ($)'},{key:'acceptable',label:'Acceptable ($)'}];
+  }
 
   for(const f of fields){
     const row = document.createElement('div'); row.className='space-y-2';
@@ -502,6 +509,23 @@ function recalc(){
     writeField('case', R(caseP)); writeField('movieOnly', R(only));
   }
   // VHS static has no calculator (read-only), so no branch.
+  else if(kind==='cartridge'){
+    // Acceptable is 70% of Good. Allow input in either field.
+    const PCT = 0.70;
+    let good=null, acc=null;
+    if(lastEditedKey==='good' && vals.good!=null){
+      good = vals.good;
+      acc = good * PCT;
+    }else if(lastEditedKey==='acceptable' && vals.acceptable!=null){
+      acc = vals.acceptable;
+      good = PCT ? acc / PCT : acc;
+    }else{
+      if(vals.good!=null){ lastEditedKey='good'; editing=false; return recalc(); }
+      if(vals.acceptable!=null){ lastEditedKey='acceptable'; editing=false; return recalc(); }
+    }
+    writeField('good', R(good));
+    writeField('acceptable', R(acc));
+  }
 
   editing=false;
 }
