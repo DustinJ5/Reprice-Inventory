@@ -329,6 +329,9 @@ function pickTierByCaseConsistency(tiers, casePrice){
   return tiers[0];
 }
 
+// Cosmetically Flawed (Disc Only) = 70% of the Cart/Disc Only price
+const FLAWED_PCT = 0.70;
+
 let lastEditedKey = null;
 let editing = false;
 
@@ -395,7 +398,7 @@ function buildInputs(){
   // Editable inputs (standard + movies + cartridge)
   let fields;
   if(kind==='standard'){
-    fields = [{key:'cartOnly',label:'Cart/Disc Only ($)'},{key:'complete',label:'Complete ($)'},{key:'incase',label:'Cart/Disc in Case ($)'}];
+    fields = [{key:'cartOnly',label:'Cart/Disc Only ($)'},{key:'complete',label:'Complete ($)'},{key:'incase',label:'Cart/Disc in Case ($)'},{key:'flawed',label:'Cosmetically Flawed (Disc Only) ($)'}];
   }else if(kind==='movie'){
     fields = [{key:'case',label:'Movie & Case ($)'},{key:'movieOnly',label:'Movie Only ($)'}];
   }else{ // cartridge
@@ -511,11 +514,25 @@ else if(lastEditedKey==='incase' && vals.incase!=null){
       }
       if(!best){ completeGuess=vals.incase; baseGuess=completeGuess; best=pickTierFloor(tiers,'cartOnly',baseGuess); }
       complete=completeGuess; cart=baseGuess; incase=vals.incase;
+    }else if(lastEditedKey==='flawed' && vals.flawed!=null){
+      // Work back to the disc-only price, then price the rest from it as usual
+      // (a blank field parses as 0, so leave everything blank in that case)
+      if(vals.flawed > 0){
+        cart = R(vals.flawed / FLAWED_PCT);
+        const t = pickTierFloor(tiers,'cartOnly',cart);
+        complete = cart + (t?.completeDelta||0);
+        incase = complete + (t?.inCaseDelta||0);
+      }
     }else{
       if(vals.cartOnly!=null){ lastEditedKey='cartOnly'; editing=false; return recalc(); }
       if(vals.complete!=null){ lastEditedKey='complete'; editing=false; return recalc(); }
       if(vals.incase!=null){ lastEditedKey='incase'; editing=false; return recalc(); }
+      if(vals.flawed!=null){ lastEditedKey='flawed'; editing=false; return recalc(); }
     }
+    // Use the disc-only price as displayed, so flawed is always 70% of what's on screen
+    const shownCart = lastEditedKey==='cartOnly' ? cart : R(cart);
+    const flawed = shownCart > 0 ? Math.max(0, R(shownCart * FLAWED_PCT)) : null;
+    writeField('flawed', flawed);
     writeField('cartOnly', R(cart)); writeField('complete', R(complete)); writeField('incase', R(incase));
   }
   else if(kind==='movie'){
